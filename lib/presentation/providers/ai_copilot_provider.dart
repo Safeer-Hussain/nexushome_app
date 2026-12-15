@@ -192,6 +192,15 @@ class AiCopilotNotifier extends StateNotifier<AiCopilotState> {
       return 'Circadian Adaptive Engine Audit: Monitoring ${activeLights.length} luminaires across your residence, with $circadianCount synchronized to natural astronomical solar curves. '
           'Target color temperatures dynamically shift from crisp 5500K daylight at solar noon to warm 2700K amber after sunset to promote restorative melatonin synthesis. '
           'Dispatched via Thread 1.3 mesh broadcast with zero cloud dependencies every 15 minutes.';
+    } else if (lower.contains('audio') ||
+        lower.contains('speaker') ||
+        lower.contains('multi-zone') ||
+        lower.contains('sound') ||
+        lower.contains('music')) {
+      final speakers = devices.where((d) => d.type == 'speaker').toList();
+      return 'Multi-Zone Audio Controller Audit: ${speakers.length} Matter Cast speaker zone(s) detected across Living Room, Kitchen, and Patio. '
+          'Whole-Home Sync uses Precision Time Protocol (PTP) over local Wi-Fi/Thread to maintain 0.0 ms latency drift across grouped endpoints. '
+          'Adjust either the Uniform Master Volume slider for synchronized whole-home playback or individual per-zone sliders inside the Audio Grouping Studio.';
     } else if (lower.contains('emergency') ||
         lower.contains('smoke') ||
         lower.contains('leak') ||

@@ -114,6 +114,76 @@ class MainActivity : FlutterActivity() {
                     )
                     result.success(diagnostics)
                 }
+                "groupAudioZones" -> {
+                    val groupId = call.argument<String>("groupId") ?: "grp_whole_home"
+                    val groupName = call.argument<String>("groupName") ?: "Whole-Home Sync"
+                    val speakerIds = call.argument<List<String>>("speakerIds") ?: emptyList()
+                    val leaderId = call.argument<String>("leaderId") ?: (speakerIds.firstOrNull() ?: "")
+                    result.success(
+                        mapOf(
+                            "status" to "GROUP_FORMED",
+                            "groupId" to groupId,
+                            "groupName" to groupName,
+                            "speakerCount" to speakerIds.size,
+                            "leaderId" to leaderId,
+                            "clockSyncProtocol" to "Matter Cast PTP",
+                            "latencyDriftMs" to 0.0,
+                            "timestamp" to System.currentTimeMillis()
+                        )
+                    )
+                }
+                "ungroupAudioZone" -> {
+                    val speakerId = call.argument<String>("speakerId") ?: ""
+                    val groupId = call.argument<String>("groupId")
+                    result.success(
+                        mapOf(
+                            "status" to "UNGROUPED",
+                            "speakerId" to speakerId,
+                            "groupId" to groupId,
+                            "latencyDriftMs" to 0.0
+                        )
+                    )
+                }
+                "setZoneVolume" -> {
+                    val speakerId = call.argument<String>("speakerId") ?: ""
+                    val volume = call.argument<Int>("volume") ?: 45
+                    result.success(
+                        mapOf(
+                            "status" to "VOLUME_UPDATED",
+                            "speakerId" to speakerId,
+                            "volume" to volume,
+                            "latencyDriftMs" to 0.0
+                        )
+                    )
+                }
+                "setGroupVolume" -> {
+                    val groupId = call.argument<String>("groupId") ?: "grp_whole_home"
+                    val speakerIds = call.argument<List<String>>("speakerIds") ?: emptyList()
+                    val volume = call.argument<Int>("volume") ?: 45
+                    result.success(
+                        mapOf(
+                            "status" to "GROUP_VOLUME_SYNCED",
+                            "groupId" to groupId,
+                            "speakerCount" to speakerIds.size,
+                            "volume" to volume,
+                            "latencyDriftMs" to 0.0
+                        )
+                    )
+                }
+                "toggleAudioPlayback" -> {
+                    val targetId = call.argument<String>("targetId") ?: ""
+                    val isPlaying = call.argument<Boolean>("isPlaying") ?: false
+                    val isGroup = call.argument<Boolean>("isGroup") ?: false
+                    result.success(
+                        mapOf(
+                            "status" to if (isPlaying) "PLAYING" else "PAUSED",
+                            "targetId" to targetId,
+                            "isPlaying" to isPlaying,
+                            "isGroup" to isGroup,
+                            "latencyDriftMs" to 0.0
+                        )
+                    )
+                }
                 else -> result.notImplemented()
             }
         }

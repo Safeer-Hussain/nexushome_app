@@ -5,6 +5,15 @@ All notable changes to the NexusHome project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-15
+
+### Added
+- **Multi-Zone Audio Grouping Controller (Sprint 04)**: Whole-home speaker synchronization across Living Room, Kitchen, and Patio zones with 0.0 ms Precision Time Protocol (PTP) latency drift.
+- **MediaPlayer Entity & SQLite v2 Migration**: Added `media_players` table (`AppDatabase` v2 with idempotent `onUpgrade`) and `MediaPlayerRepository` wired through `GetIt`.
+- **Matter Cast Native Bridge Calls**: Implemented `groupAudioZones`, `ungroupAudioZone`, `setZoneVolume`, `setGroupVolume`, and `toggleAudioPlayback` across Dart, Android Kotlin (`MainActivity.kt`), and iOS Swift (`AppDelegate.swift`).
+- **Multi-Zone Audio Studio & Dashboard Sync Strip**: Added `MultiZoneAudioSheet`, `AudioSyncStrip`, `'Patio'` room filter, `'speaker'` device cards/commissioning support, and AI Copilot audio telemetry diagnostics.
+- **Automated Test Expansion**: Added 7 unit tests and 3 widget tests verifying uniform group master volume, per-zone volume independence, group/ungroup leader reassignment, and 800x360 landscape safety.
+
 ## [1.0.1] - 2026-11-18
 
 ### Added

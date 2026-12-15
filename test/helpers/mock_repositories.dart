@@ -3,12 +3,14 @@ import 'package:nexus_home_app/core/platform/matter_native_bridge.dart';
 import 'package:nexus_home_app/data/models/automation_rule_model.dart';
 import 'package:nexus_home_app/data/models/device_model.dart';
 import 'package:nexus_home_app/data/models/mesh_node_model.dart';
+import 'package:nexus_home_app/data/models/media_player_model.dart';
 import 'package:nexus_home_app/data/models/scene_model.dart';
 import 'package:nexus_home_app/data/models/emergency_event_model.dart';
 import 'package:nexus_home_app/data/repositories/automation_repository.dart';
 import 'package:nexus_home_app/data/repositories/device_repository.dart';
 import 'package:nexus_home_app/data/repositories/mesh_repository.dart';
 import 'package:nexus_home_app/data/repositories/emergency_repository.dart';
+import 'package:nexus_home_app/data/repositories/media_player_repository.dart';
 
 class FakeDeviceRepository implements DeviceRepository {
   List<DeviceModel> devices = [];
@@ -341,6 +343,261 @@ class FakeEmergencyRepository implements EmergencyRepository {
       events[i] = EmergencyEventModel.fromEntity(
         events[i].copyWith(isResolved: true),
       );
+    }
+  }
+}
+
+class FakeMediaPlayerRepository implements MediaPlayerRepository {
+  List<MediaPlayerModel> speakers = [];
+  final List<String> bridgeInvocations = [];
+
+  FakeMediaPlayerRepository([List<MediaPlayerModel>? initial]) {
+    speakers = initial != null ? List.from(initial) : _createSampleSpeakers();
+  }
+
+  static List<MediaPlayerModel> _createSampleSpeakers() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return [
+      MediaPlayerModel(
+        id: 'spk_living_soundbar',
+        name: 'Living Room Acoustic Bar',
+        room: 'Living Room',
+        protocol: 'Matter Cast 1.3',
+        isPowered: true,
+        isPlaying: true,
+        isMuted: false,
+        volume: 48,
+        groupId: 'grp_whole_home',
+        groupName: 'Whole-Home Sync',
+        isGroupLeader: true,
+        trackTitle: 'Glass Pavilion (Spatial Mix)',
+        artistName: 'Nexus Ambient Ensemble',
+        latencyDriftMs: 0.0,
+        updatedAt: now,
+      ),
+      MediaPlayerModel(
+        id: 'spk_kitchen_speaker',
+        name: 'Kitchen Culinary Speaker',
+        room: 'Kitchen',
+        protocol: 'Matter Cast 1.3',
+        isPowered: true,
+        isPlaying: true,
+        isMuted: false,
+        volume: 48,
+        groupId: 'grp_whole_home',
+        groupName: 'Whole-Home Sync',
+        isGroupLeader: false,
+        trackTitle: 'Glass Pavilion (Spatial Mix)',
+        artistName: 'Nexus Ambient Ensemble',
+        latencyDriftMs: 0.0,
+        updatedAt: now,
+      ),
+      MediaPlayerModel(
+        id: 'spk_patio_audio',
+        name: 'Patio Weatherproof Audio',
+        room: 'Patio',
+        protocol: 'Matter over Wi-Fi',
+        isPowered: true,
+        isPlaying: false,
+        isMuted: false,
+        volume: 35,
+        groupId: null,
+        groupName: null,
+        isGroupLeader: false,
+        trackTitle: 'Glass Pavilion (Spatial Mix)',
+        artistName: 'Nexus Ambient Ensemble',
+        latencyDriftMs: 0.0,
+        updatedAt: now,
+      ),
+    ];
+  }
+
+  @override
+  AppDatabase get appDatabase => throw UnimplementedError();
+
+  @override
+  MatterNativeBridge get matterBridge => throw UnimplementedError();
+
+  @override
+  Future<List<MediaPlayerModel>> getAllSpeakers() async => List.from(speakers);
+
+  @override
+  Future<void> registerSpeaker(MediaPlayerModel speaker) async {
+    speakers.add(speaker);
+  }
+
+  @override
+  Future<void> setZoneVolume(String speakerId, int volume) async {
+    bridgeInvocations.add('setZoneVolume:$speakerId:$volume');
+    final idx = speakers.indexWhere((s) => s.id == speakerId);
+    if (idx != -1) {
+      speakers[idx] = MediaPlayerModel.fromEntity(
+        speakers[idx].copyWith(
+          volume: volume.clamp(0, 100),
+          isMuted: volume == 0,
+          latencyDriftMs: 0.0,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<void> setGroupVolume({
+    required String groupId,
+    required List<String> speakerIds,
+    required int volume,
+  }) async {
+    bridgeInvocations.add('setGroupVolume:$groupId:$volume');
+    for (int i = 0; i < speakers.length; i++) {
+      if (speakerIds.contains(speakers[i].id)) {
+        speakers[i] = MediaPlayerModel.fromEntity(
+          speakers[i].copyWith(
+            volume: volume.clamp(0, 100),
+            isMuted: volume == 0,
+            latencyDriftMs: 0.0,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Future<void> formAudioGroup({
+    required String groupId,
+    required String groupName,
+    required List<String> speakerIds,
+    required String trackTitle,
+    required String artistName,
+    bool startPlayback = true,
+  }) async {
+    bridgeInvocations.add('formAudioGroup:$groupId:${speakerIds.length}');
+    final leaderId = speakerIds.isNotEmpty ? speakerIds.first : '';
+    for (int i = 0; i < speakers.length; i++) {
+      final s = speakers[i];
+      if (speakerIds.contains(s.id)) {
+        speakers[i] = MediaPlayerModel.fromEntity(
+          s.copyWith(
+            groupId: groupId,
+            groupName: groupName,
+            isGroupLeader: s.id == leaderId,
+            isPowered: true,
+            isPlaying: startPlayback,
+            trackTitle: trackTitle,
+            artistName: artistName,
+            latencyDriftMs: 0.0,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Future<void> toggleSpeakerGroupMembership({
+    required String speakerId,
+    required bool join,
+    String groupId = 'grp_whole_home',
+    String groupName = 'Whole-Home Sync',
+    required List<String> updatedGroupMemberIds,
+    bool groupIsPlaying = true,
+    String trackTitle = 'Glass Pavilion (Spatial Mix)',
+    String artistName = 'Nexus Ambient Ensemble',
+  }) async {
+    bridgeInvocations.add(
+      join ? 'groupAudioZones:$speakerId' : 'ungroupAudioZone:$speakerId',
+    );
+    final leaderId = updatedGroupMemberIds.isNotEmpty
+        ? updatedGroupMemberIds.first
+        : null;
+    for (int i = 0; i < speakers.length; i++) {
+      final s = speakers[i];
+      if (s.id == speakerId) {
+        speakers[i] = MediaPlayerModel.fromEntity(
+          join
+              ? s.copyWith(
+                  groupId: groupId,
+                  groupName: groupName,
+                  isGroupLeader: s.id == leaderId,
+                  isPowered: true,
+                  isPlaying: groupIsPlaying,
+                  trackTitle: trackTitle,
+                  artistName: artistName,
+                  latencyDriftMs: 0.0,
+                )
+              : s.copyWith(
+                  clearGroup: true,
+                  isPlaying: false,
+                  latencyDriftMs: 0.0,
+                ),
+        );
+      } else if (s.isGrouped) {
+        speakers[i] = MediaPlayerModel.fromEntity(
+          s.copyWith(isGroupLeader: s.id == leaderId, latencyDriftMs: 0.0),
+        );
+      }
+    }
+  }
+
+  @override
+  Future<void> ungroupAll(String groupId) async {
+    bridgeInvocations.add('ungroupAll:$groupId');
+    for (int i = 0; i < speakers.length; i++) {
+      if (speakers[i].groupId == groupId) {
+        speakers[i] = MediaPlayerModel.fromEntity(
+          speakers[i].copyWith(clearGroup: true, latencyDriftMs: 0.0),
+        );
+      }
+    }
+  }
+
+  @override
+  Future<void> togglePlayback({
+    required String targetId,
+    required bool isPlaying,
+    required bool isGroup,
+    required List<String> speakerIds,
+  }) async {
+    bridgeInvocations.add('togglePlayback:$targetId:$isPlaying');
+    for (int i = 0; i < speakers.length; i++) {
+      if (speakerIds.contains(speakers[i].id)) {
+        speakers[i] = MediaPlayerModel.fromEntity(
+          speakers[i].copyWith(
+            isPowered: true,
+            isPlaying: isPlaying,
+            latencyDriftMs: 0.0,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Future<void> toggleMute(String speakerId, bool isMuted) async {
+    bridgeInvocations.add('toggleMute:$speakerId:$isMuted');
+    final idx = speakers.indexWhere((s) => s.id == speakerId);
+    if (idx != -1) {
+      speakers[idx] = MediaPlayerModel.fromEntity(
+        speakers[idx].copyWith(isMuted: isMuted),
+      );
+    }
+  }
+
+  @override
+  Future<void> updateTrack({
+    required List<String> speakerIds,
+    required String trackTitle,
+    required String artistName,
+  }) async {
+    bridgeInvocations.add('updateTrack:$trackTitle');
+    for (int i = 0; i < speakers.length; i++) {
+      if (speakerIds.contains(speakers[i].id)) {
+        speakers[i] = MediaPlayerModel.fromEntity(
+          speakers[i].copyWith(
+            trackTitle: trackTitle,
+            artistName: artistName,
+            latencyDriftMs: 0.0,
+          ),
+        );
+      }
     }
   }
 }

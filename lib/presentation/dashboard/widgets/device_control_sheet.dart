@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/app_feedback.dart';
 import '../../../domain/entities/device_entity.dart';
+import '../../audio/multi_zone_audio_sheet.dart';
+import '../../providers/audio_group_provider.dart';
 import '../../providers/circadian_provider.dart';
 import '../../providers/device_provider.dart';
 
@@ -136,6 +138,8 @@ class _DeviceControlSheetState extends ConsumerState<DeviceControlSheet> {
                 _buildBlindsControls(colorScheme),
               ] else if (device.type == 'ev_charger') ...[
                 _buildEvChargerControls(colorScheme),
+              ] else if (device.type == 'speaker') ...[
+                _buildSpeakerControls(colorScheme),
               ] else ...[
                 _buildGenericControls(colorScheme),
               ],
@@ -836,6 +840,195 @@ class _DeviceControlSheetState extends ConsumerState<DeviceControlSheet> {
                 context,
                 'Full 32A (7.36 kW) Boost Charge activated. Overriding tariff pause.',
               );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSpeakerControls(ColorScheme colorScheme) {
+    final audioState = ref.watch(mediaAudioProvider);
+    final matches = audioState.speakers.where((s) => s.id == widget.device.id);
+    final speaker = matches.isNotEmpty ? matches.first : null;
+    final volume = speaker?.volume ?? widget.device.position.clamp(0, 100);
+    final isPlaying = speaker?.isPlaying ?? false;
+    final isMuted = speaker?.isMuted ?? false;
+    final isGrouped = speaker?.isGrouped ?? false;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isGrouped
+                  ? colorScheme.primary.withValues(alpha: 0.4)
+                  : colorScheme.outlineVariant,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                isGrouped
+                    ? Icons.speaker_group_rounded
+                    : Icons.music_note_rounded,
+                size: 24,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      speaker?.trackTitle ?? audioState.activeTrackTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                    Text(
+                      isGrouped
+                          ? 'Grouped (${audioState.activeGroupName}) • 0.0ms PTP drift'
+                          : 'Standalone Zone • Matter Cast 1.3',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton.filled(
+                tooltip: isPlaying ? 'Pause Playback' : 'Play Playback',
+                icon: Icon(
+                  isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                ),
+                onPressed: speaker == null
+                    ? null
+                    : () {
+                        ref
+                            .read(mediaAudioProvider.notifier)
+                            .toggleZonePlayback(speaker.id);
+                      },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Zone Volume',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurface,
+              ),
+            ),
+            Row(
+              children: [
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    isMuted
+                        ? Icons.volume_off_rounded
+                        : Icons.volume_up_rounded,
+                    size: 18,
+                    color: isMuted
+                        ? colorScheme.error
+                        : colorScheme.onSurfaceVariant,
+                  ),
+                  onPressed: speaker == null
+                      ? null
+                      : () {
+                          ref
+                              .read(mediaAudioProvider.notifier)
+                              .toggleZoneMute(speaker.id);
+                        },
+                ),
+                Text(
+                  isMuted ? 'Muted' : '$volume%',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: isMuted ? colorScheme.error : colorScheme.primary,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        Slider(
+          value: volume.toDouble(),
+          min: 0,
+          max: 100,
+          divisions: 100,
+          activeColor: colorScheme.primary,
+          onChanged: speaker == null
+              ? null
+              : (val) {
+                  ref
+                      .read(mediaAudioProvider.notifier)
+                      .setZoneVolume(speaker.id, val.round());
+                },
+        ),
+        const SizedBox(height: 8),
+        Card(
+          color: colorScheme.surfaceContainer,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(
+              color: isGrouped
+                  ? colorScheme.primary.withValues(alpha: 0.35)
+                  : colorScheme.outlineVariant,
+            ),
+          ),
+          child: SwitchListTile(
+            title: Text(
+              'Include in Whole-Home Group',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: colorScheme.onSurface,
+              ),
+            ),
+            subtitle: Text(
+              'Synchronize playback with Living Room, Kitchen & Patio speakers with 0.0ms latency drift.',
+              style: TextStyle(
+                fontSize: 10.5,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            value: isGrouped,
+            onChanged: speaker == null
+                ? null
+                : (_) {
+                    ref
+                        .read(mediaAudioProvider.notifier)
+                        .toggleSpeakerInGroup(speaker.id);
+                  },
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.speaker_group_rounded, size: 18),
+            label: const Text('Open Multi-Zone Audio Controller'),
+            onPressed: () {
+              Navigator.pop(context);
+              MultiZoneAudioSheet.show(context);
             },
           ),
         ),

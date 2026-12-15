@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/device_provider.dart';
+import '../audio/widgets/audio_sync_strip.dart';
 import 'widgets/environment_bar.dart';
 import 'widgets/room_selector.dart';
 import 'widgets/device_card.dart';
@@ -55,6 +56,8 @@ class DashboardView extends ConsumerWidget {
                       ),
                       const SizedBox(height: 6),
                       const RoomSelector(),
+                      const SizedBox(height: 10),
+                      const AudioSyncStrip(compact: true),
                     ],
                   ),
                 ),
@@ -126,6 +129,7 @@ class DashboardView extends ConsumerWidget {
                 child: RoomSelector(),
               ),
             ),
+            const SliverToBoxAdapter(child: AudioSyncStrip()),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               sliver: SliverToBoxAdapter(

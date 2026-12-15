@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/app_feedback.dart';
 import '../../../data/models/device_model.dart';
+import '../../providers/audio_group_provider.dart';
 import '../../providers/device_provider.dart';
 import '../../providers/mesh_provider.dart';
 
@@ -40,6 +41,7 @@ class _CommissionDeviceSheetState extends ConsumerState<CommissionDeviceSheet> {
     'Kitchen',
     'Home Office',
     'Solar Garage',
+    'Patio',
   ];
 
   final List<Map<String, String>> _types = [
@@ -49,11 +51,13 @@ class _CommissionDeviceSheetState extends ConsumerState<CommissionDeviceSheet> {
     {'type': 'blinds', 'label': 'Motorized Blinds'},
     {'type': 'sensor', 'label': 'Environmental Sensor'},
     {'type': 'ev_charger', 'label': 'EV Smart Charger (Level 2)'},
+    {'type': 'speaker', 'label': 'Smart Speaker (Matter Cast)'},
   ];
 
   final List<String> _protocols = [
     'Thread 1.3',
     'Matter over Wi-Fi',
+    'Matter Cast 1.3',
     'BLE Mesh',
   ];
 
@@ -115,6 +119,17 @@ class _CommissionDeviceSheetState extends ConsumerState<CommissionDeviceSheet> {
 
     // Save device to registry
     ref.read(deviceListProvider.notifier).commissionDevice(newDevice);
+
+    if (_selectedType == 'speaker') {
+      ref
+          .read(mediaAudioProvider.notifier)
+          .registerCommissionedSpeaker(
+            id: id,
+            name: name,
+            room: _selectedRoom,
+            protocol: _selectedProtocol,
+          );
+    }
 
     // Add node to mesh network
     ref
@@ -231,6 +246,20 @@ class _CommissionDeviceSheetState extends ConsumerState<CommissionDeviceSheet> {
                           'ev_charger',
                           '4019-8821-654',
                           'Matter over Wi-Fi',
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ActionChip(
+                        avatar: const Icon(
+                          Icons.speaker_group_rounded,
+                          size: 16,
+                        ),
+                        label: const Text('Patio Soundbar'),
+                        onPressed: () => _applyQuickDiscovery(
+                          'Patio Studio Speaker',
+                          'speaker',
+                          '8812-3041-990',
+                          'Matter Cast 1.3',
                         ),
                       ),
                     ],

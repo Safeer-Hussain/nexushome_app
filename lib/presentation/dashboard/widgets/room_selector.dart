@@ -13,6 +13,7 @@ class RoomSelector extends ConsumerWidget {
     'Kitchen',
     'Home Office',
     'Solar Garage',
+    'Patio',
   ];
 
   @override

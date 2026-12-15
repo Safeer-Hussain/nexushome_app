@@ -172,7 +172,7 @@ class SettingsView extends ConsumerWidget {
                         ),
                       ),
                       subtitle: Text(
-                        'nexushome.db • Schema Version 1',
+                        'nexushome.db • Schema Version 2',
                         style: TextStyle(
                           fontSize: 11,
                           color: colorScheme.onSurfaceVariant,
@@ -210,7 +210,7 @@ class SettingsView extends ConsumerWidget {
                     child: Column(
                       children: [
                         Text(
-                          'NexusHome v1.0.0+1 (Architecture Build)',
+                          'NexusHome v1.0.2+3 (Architecture Build)',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,

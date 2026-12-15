@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/app_feedback.dart';
 import '../../../domain/entities/device_entity.dart';
+import '../../providers/audio_group_provider.dart';
 import '../../providers/device_provider.dart';
 import 'device_control_sheet.dart';
 
@@ -72,6 +73,24 @@ class DeviceCard extends ConsumerWidget {
       case 'leak_sensor':
         icon = Icons.water_damage_rounded;
         statusText = isPowered ? 'Active • Dry' : 'Offline';
+        break;
+      case 'speaker':
+        final speakers = ref.watch(mediaAudioProvider).speakers;
+        final speakerMatch = speakers.where((s) => s.id == device.id);
+        final speaker = speakerMatch.isNotEmpty ? speakerMatch.first : null;
+        final isGrouped = speaker?.isGrouped ?? false;
+        final isPlaying = speaker?.isPlaying ?? isPowered;
+        final volume = speaker?.volume ?? device.position;
+        icon = isGrouped ? Icons.speaker_group_rounded : Icons.speaker_rounded;
+        if (!isPowered) {
+          statusText = 'Standby';
+        } else if (isGrouped) {
+          statusText = isPlaying
+              ? 'Grouped • $volume% • 0.0ms'
+              : 'Synced • $volume%';
+        } else {
+          statusText = isPlaying ? 'Playing • $volume%' : 'Ready • $volume%';
+        }
         break;
       default:
         icon = Icons.devices_other_rounded;

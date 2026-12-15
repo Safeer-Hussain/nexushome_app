@@ -2,8 +2,7 @@ class DeviceEntity {
   final String id;
   final String name;
   final String room;
-  final String
-  type; // 'light', 'hvac', 'lock', 'blinds', 'sensor', 'router', 'ev_charger'
+  final String type; // 'light', 'hvac', 'lock', 'blinds', 'sensor', 'router', 'ev_charger', 'valve', 'smoke_sensor', 'leak_sensor', 'speaker'
   final String protocol; // 'Thread 1.3', 'Matter over Wi-Fi', 'BLE Mesh'
   final bool isPowered;
   final int brightness; // 0 - 100

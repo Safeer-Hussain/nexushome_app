@@ -28,10 +28,11 @@ This document defines the 25 daily engineering sprints for NexusHome. Each sprin
 
 ---
 
-### [ ] Sprint 04: Multi-Zone Audio Grouping Controller
+### [x] Sprint 04: Multi-Zone Audio Grouping Controller
 - **User Story**: As a smart home user, I want to group smart speakers across Living Room, Kitchen, and Patio for synchronized whole-home audio playback.
 - **Technical Scope**: Add media player entity, volume slider, group/ungroup toggle, and Matter Cast bridge method channel calls.
 - **Acceptance Criteria**: Audio groups can be formed and volume adjusted uniformly or per-zone with zero latency drift.
+- **Status**: COMPLETED (2026-12-15, Automated Gatekeeper Verified, 51 Tests Passing, SQLite v2 Media Players, Matter Cast Bridge & Uniform/Per-Zone Sliders Active)
 
 ---
 

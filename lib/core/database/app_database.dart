@@ -37,7 +37,12 @@ class AppDatabase {
       }
     }
 
-    return await openDatabase(path, version: 1, onCreate: _onCreate);
+    return await openDatabase(
+      path,
+      version: 2,
+      onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
+    );
   }
 
   // Support in-memory DB for pure unit testing
@@ -46,8 +51,42 @@ class AppDatabase {
     databaseFactory = databaseFactoryFfi;
     _db = await databaseFactory.openDatabase(
       inMemoryDatabasePath,
-      options: OpenDatabaseOptions(version: 1, onCreate: _onCreate),
+      options: OpenDatabaseOptions(
+        version: 2,
+        onCreate: _onCreate,
+        onUpgrade: _onUpgrade,
+      ),
     );
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await _createMediaPlayersTable(db);
+      await _seedAudioDevices(db);
+      await _seedMediaPlayers(db);
+    }
+  }
+
+  Future<void> _createMediaPlayersTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS media_players (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        room TEXT NOT NULL,
+        protocol TEXT NOT NULL,
+        is_powered INTEGER NOT NULL DEFAULT 1,
+        is_playing INTEGER NOT NULL DEFAULT 0,
+        is_muted INTEGER NOT NULL DEFAULT 0,
+        volume INTEGER NOT NULL DEFAULT 45,
+        group_id TEXT,
+        group_name TEXT,
+        is_group_leader INTEGER NOT NULL DEFAULT 0,
+        track_title TEXT NOT NULL,
+        artist_name TEXT NOT NULL,
+        latency_drift_ms REAL NOT NULL DEFAULT 0.0,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -148,6 +187,9 @@ class AppDatabase {
         actions_executed TEXT NOT NULL
       )
     ''');
+
+    // 7. Multi-Zone Audio Players Table
+    await _createMediaPlayersTable(db);
 
     await _seedInitialData(db);
   }
@@ -397,6 +439,9 @@ class AppDatabase {
       await db.insert('devices', dev);
     }
 
+    await _seedAudioDevices(db);
+    await _seedMediaPlayers(db);
+
     // Seed Mesh Nodes
     final initialNodes = [
       {
@@ -640,6 +685,142 @@ class AppDatabase {
 
     for (final sec in initialSecurity) {
       await db.insert('security_events', sec);
+    }
+  }
+
+  Future<void> _seedAudioDevices(Database db) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final audioDevices = [
+      {
+        'id': 'spk_living_soundbar',
+        'name': 'Living Room Acoustic Bar',
+        'room': 'Living Room',
+        'type': 'speaker',
+        'protocol': 'Matter Cast 1.3',
+        'is_powered': 1,
+        'brightness': 0,
+        'color_temp': 0,
+        'target_temp': 0.0,
+        'current_temp': 22.0,
+        'hvac_mode': 'off',
+        'is_locked': 0,
+        'position': 48,
+        'power_watts': 32.0,
+        'rssi': -39,
+        'pairing_code': '3312-9045-118',
+        'updated_at': now,
+      },
+      {
+        'id': 'spk_kitchen_speaker',
+        'name': 'Kitchen Culinary Speaker',
+        'room': 'Kitchen',
+        'type': 'speaker',
+        'protocol': 'Matter Cast 1.3',
+        'is_powered': 1,
+        'brightness': 0,
+        'color_temp': 0,
+        'target_temp': 0.0,
+        'current_temp': 22.5,
+        'hvac_mode': 'off',
+        'is_locked': 0,
+        'position': 48,
+        'power_watts': 18.0,
+        'rssi': -45,
+        'pairing_code': '7120-3349-804',
+        'updated_at': now,
+      },
+      {
+        'id': 'spk_patio_audio',
+        'name': 'Patio Weatherproof Audio',
+        'room': 'Patio',
+        'type': 'speaker',
+        'protocol': 'Matter over Wi-Fi',
+        'is_powered': 1,
+        'brightness': 0,
+        'color_temp': 0,
+        'target_temp': 0.0,
+        'current_temp': 20.0,
+        'hvac_mode': 'off',
+        'is_locked': 0,
+        'position': 35,
+        'power_watts': 6.0,
+        'rssi': -56,
+        'pairing_code': '9021-4418-663',
+        'updated_at': now,
+      },
+    ];
+
+    for (final dev in audioDevices) {
+      await db.insert(
+        'devices',
+        dev,
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+  }
+
+  Future<void> _seedMediaPlayers(Database db) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final initialPlayers = [
+      {
+        'id': 'spk_living_soundbar',
+        'name': 'Living Room Acoustic Bar',
+        'room': 'Living Room',
+        'protocol': 'Matter Cast 1.3',
+        'is_powered': 1,
+        'is_playing': 1,
+        'is_muted': 0,
+        'volume': 48,
+        'group_id': 'grp_whole_home',
+        'group_name': 'Whole-Home Sync',
+        'is_group_leader': 1,
+        'track_title': 'Glass Pavilion (Spatial Mix)',
+        'artist_name': 'Nexus Ambient Ensemble',
+        'latency_drift_ms': 0.0,
+        'updated_at': now,
+      },
+      {
+        'id': 'spk_kitchen_speaker',
+        'name': 'Kitchen Culinary Speaker',
+        'room': 'Kitchen',
+        'protocol': 'Matter Cast 1.3',
+        'is_powered': 1,
+        'is_playing': 1,
+        'is_muted': 0,
+        'volume': 48,
+        'group_id': 'grp_whole_home',
+        'group_name': 'Whole-Home Sync',
+        'is_group_leader': 0,
+        'track_title': 'Glass Pavilion (Spatial Mix)',
+        'artist_name': 'Nexus Ambient Ensemble',
+        'latency_drift_ms': 0.0,
+        'updated_at': now,
+      },
+      {
+        'id': 'spk_patio_audio',
+        'name': 'Patio Weatherproof Audio',
+        'room': 'Patio',
+        'protocol': 'Matter over Wi-Fi',
+        'is_powered': 1,
+        'is_playing': 0,
+        'is_muted': 0,
+        'volume': 35,
+        'group_id': null,
+        'group_name': null,
+        'is_group_leader': 0,
+        'track_title': 'Glass Pavilion (Spatial Mix)',
+        'artist_name': 'Nexus Ambient Ensemble',
+        'latency_drift_ms': 0.0,
+        'updated_at': now,
+      },
+    ];
+
+    for (final player in initialPlayers) {
+      await db.insert(
+        'media_players',
+        player,
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
     }
   }
 

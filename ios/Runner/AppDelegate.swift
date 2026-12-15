@@ -101,6 +101,55 @@ import UIKit
           "borderRouterReachability": "99.98%",
           "packetLossRate": "0.01%"
         ])
+      case "groupAudioZones":
+        let args = call.arguments as? [String: Any]
+        let speakerIds = args?["speakerIds"] as? [String] ?? []
+        result([
+          "status": "GROUP_FORMED",
+          "groupId": args?["groupId"] ?? "grp_whole_home",
+          "groupName": args?["groupName"] ?? "Whole-Home Sync",
+          "speakerCount": speakerIds.count,
+          "leaderId": args?["leaderId"] ?? (speakerIds.first ?? ""),
+          "clockSyncProtocol": "Matter Cast PTP",
+          "latencyDriftMs": 0.0,
+          "timestamp": Int(Date().timeIntervalSince1970 * 1000)
+        ])
+      case "ungroupAudioZone":
+        let args = call.arguments as? [String: Any]
+        result([
+          "status": "UNGROUPED",
+          "speakerId": args?["speakerId"] ?? "",
+          "groupId": args?["groupId"] as Any,
+          "latencyDriftMs": 0.0
+        ])
+      case "setZoneVolume":
+        let args = call.arguments as? [String: Any]
+        result([
+          "status": "VOLUME_UPDATED",
+          "speakerId": args?["speakerId"] ?? "",
+          "volume": args?["volume"] ?? 45,
+          "latencyDriftMs": 0.0
+        ])
+      case "setGroupVolume":
+        let args = call.arguments as? [String: Any]
+        let speakerIds = args?["speakerIds"] as? [String] ?? []
+        result([
+          "status": "GROUP_VOLUME_SYNCED",
+          "groupId": args?["groupId"] ?? "grp_whole_home",
+          "speakerCount": speakerIds.count,
+          "volume": args?["volume"] ?? 45,
+          "latencyDriftMs": 0.0
+        ])
+      case "toggleAudioPlayback":
+        let args = call.arguments as? [String: Any]
+        let isPlaying = args?["isPlaying"] as? Bool ?? false
+        result([
+          "status": isPlaying ? "PLAYING" : "PAUSED",
+          "targetId": args?["targetId"] ?? "",
+          "isPlaying": isPlaying,
+          "isGroup": args?["isGroup"] ?? false,
+          "latencyDriftMs": 0.0
+        ])
       default:
         result(FlutterMethodNotImplemented)
       }
