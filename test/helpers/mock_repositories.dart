@@ -1,13 +1,19 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:nexus_home_app/core/database/app_database.dart';
 import 'package:nexus_home_app/core/platform/matter_native_bridge.dart';
 import 'package:nexus_home_app/data/models/automation_rule_model.dart';
+import 'package:nexus_home_app/data/models/billing_tariff_model.dart';
 import 'package:nexus_home_app/data/models/device_model.dart';
+import 'package:nexus_home_app/data/models/energy_telemetry_model.dart';
 import 'package:nexus_home_app/data/models/mesh_node_model.dart';
 import 'package:nexus_home_app/data/models/media_player_model.dart';
 import 'package:nexus_home_app/data/models/scene_model.dart';
 import 'package:nexus_home_app/data/models/emergency_event_model.dart';
 import 'package:nexus_home_app/data/repositories/automation_repository.dart';
 import 'package:nexus_home_app/data/repositories/device_repository.dart';
+import 'package:nexus_home_app/data/repositories/energy_repository.dart';
 import 'package:nexus_home_app/data/repositories/mesh_repository.dart';
 import 'package:nexus_home_app/data/repositories/emergency_repository.dart';
 import 'package:nexus_home_app/data/repositories/media_player_repository.dart';
@@ -599,5 +605,101 @@ class FakeMediaPlayerRepository implements MediaPlayerRepository {
         );
       }
     }
+  }
+}
+
+class FakeEnergyRepository implements EnergyRepository {
+  List<BillingTariffModel> tariffs;
+  final EnergyTelemetryModel? initialTelemetry;
+
+  FakeEnergyRepository({
+    List<BillingTariffModel>? initialTariffs,
+    this.initialTelemetry,
+  }) : tariffs = initialTariffs != null
+           ? List.from(initialTariffs)
+           : EnergyRepository.defaultHistoricalTariffs();
+
+  @override
+  AppDatabase? get appDatabase => null;
+
+  @override
+  MatterNativeBridge get matterBridge => throw UnimplementedError();
+
+  @override
+  Stream<EnergyTelemetryModel> getTelemetryStream() {
+    if (initialTelemetry != null) {
+      return Stream.value(initialTelemetry!);
+    }
+    return const Stream.empty();
+  }
+
+  @override
+  List<EnergyHourlyDataPoint> get24HourEnergyProfile() {
+    final points = <EnergyHourlyDataPoint>[];
+    for (int h = 0; h < 24; h++) {
+      double solar = 0.0;
+      if (h >= 6 && h <= 18) {
+        final angle = (h - 6) / 12 * pi;
+        solar = 5.2 * sin(angle);
+        if (solar < 0) solar = 0;
+      }
+
+      double load = 1.2;
+      if (h >= 7 && h <= 9) {
+        load = 3.4 + 0.4 * sin((h - 7) / 2 * pi);
+      } else if (h >= 17 && h <= 22) {
+        load = 4.2 + 0.6 * sin((h - 17) / 5 * pi);
+      } else if (h >= 10 && h <= 16) {
+        load = 2.1;
+      }
+
+      points.add(
+        EnergyHourlyDataPoint(
+          hour: h,
+          solarKwh: double.parse(solar.toStringAsFixed(2)),
+          loadKwh: double.parse(load.toStringAsFixed(2)),
+        ),
+      );
+    }
+    return points;
+  }
+
+  @override
+  Future<List<BillingTariffModel>> getHistoricalTariffs() async =>
+      List.from(tariffs);
+
+  @override
+  Future<void> upsertTariff(BillingTariffModel tariff) async {
+    final idx = tariffs.indexWhere((t) => t.id == tariff.id);
+    if (idx != -1) {
+      tariffs[idx] = tariff;
+    } else {
+      tariffs.add(tariff);
+    }
+  }
+
+  @override
+  List<PowerConsumerItem> getTopConsumers({
+    double usdPerKwh = 0.16,
+    double pkrPerKwh = 48.0,
+  }) {
+    return [
+      PowerConsumerItem(
+        name: 'Living Climate Controller (HVAC)',
+        room: 'Living Room',
+        currentWatts: 840.0,
+        monthlyKwh: 242.0,
+        monthlyCostUsd: 242.0 * usdPerKwh,
+        monthlyCostPkr: 242.0 * pkrPerKwh,
+      ),
+      PowerConsumerItem(
+        name: 'Culinary Induction & Luminaire',
+        room: 'Kitchen',
+        currentWatts: 185.0,
+        monthlyKwh: 58.0,
+        monthlyCostUsd: 58.0 * usdPerKwh,
+        monthlyCostPkr: 58.0 * pkrPerKwh,
+      ),
+    ];
   }
 }

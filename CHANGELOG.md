@@ -5,6 +5,15 @@ All notable changes to the NexusHome project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-12-30
+
+### Added
+- **Monthly Utility Bill Predictor & Carbon Offset Calculator (Sprint 05)**: Real-time OLS linear regression forecasting over 24-hour load telemetry and 6 months of historical billing tariffs with Time-of-Use rates and net-metering export credits.
+- **EPA Carbon Offset Engine**: Computes cumulative billing-cycle and projected monthly CO2 savings in kg and lbs using the EPA 0.85 lbs CO2 / kWh baseline factor alongside monthly mature-tree equivalents.
+- **SQLite v3 Billing Tariffs Registry**: Upgraded `AppDatabase` schema to version 3 with idempotent `onUpgrade` migration creating and seeding `billing_tariffs`, plus `BillingTariffModel` and `EnergyRepository` persistence.
+- **Interactive Predictor UI & Tariff Configuration Sheet**: Added `UtilityBillPredictorCard` (USD/PKR live currency parity, 6-month trend bars, peak-tariff spike banner), dashed OLS trendline on `EnergyChart`, validated `ConfigureTariffSheet`, enriched `ShareAuditSheet` JSON/text exports, and live AI Copilot bill/carbon telemetry diagnostics.
+- **Automated Test Expansion**: Added 7 unit tests (including in-memory SQLite v3 seeding verification) and 3 widget tests covering USD/PKR toggle, form validation, and 800x360 landscape layout safety.
+
 ## [1.0.2] - 2026-12-15
 
 ### Added

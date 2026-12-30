@@ -1,19 +1,15 @@
 import 'dart:math';
 
+import 'package:sqflite/sqflite.dart';
+
+import '../../core/database/app_database.dart';
 import '../../core/platform/matter_native_bridge.dart';
+import '../../domain/entities/utility_bill_projection.dart';
+import '../models/billing_tariff_model.dart';
 import '../models/energy_telemetry_model.dart';
 
-class EnergyHourlyDataPoint {
-  final int hour;
-  final double solarKwh;
-  final double loadKwh;
-
-  const EnergyHourlyDataPoint({
-    required this.hour,
-    required this.solarKwh,
-    required this.loadKwh,
-  });
-}
+export '../../domain/entities/utility_bill_projection.dart'
+    show EnergyHourlyDataPoint;
 
 class PowerConsumerItem {
   final String name;
@@ -35,8 +31,9 @@ class PowerConsumerItem {
 
 class EnergyRepository {
   final MatterNativeBridge matterBridge;
+  final AppDatabase? appDatabase;
 
-  EnergyRepository({required this.matterBridge});
+  EnergyRepository({required this.matterBridge, this.appDatabase});
 
   Stream<EnergyTelemetryModel> getTelemetryStream() {
     return matterBridge.getEnergyTelemetryStream().map((data) {
@@ -77,11 +74,130 @@ class EnergyRepository {
     return points;
   }
 
-  List<PowerConsumerItem> getTopConsumers() {
-    const usdPerKwh = 0.16;
-    const pkrPerKwh = 48.0;
+  static List<BillingTariffModel> defaultHistoricalTariffs() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return [
+      BillingTariffModel(
+        id: 'tariff_2026_07',
+        billingMonth: '2026-07',
+        usdPerKwh: 0.15,
+        pkrPerKwh: 45.0,
+        peakUsdPerKwh: 0.44,
+        offPeakUsdPerKwh: 0.08,
+        feedInCreditUsdPerKwh: 0.06,
+        billedKwh: 820.0,
+        solarOffsetKwh: 1240.0,
+        totalBillUsd: 142.80,
+        totalBillPkr: 42840.0,
+        updatedAt: now,
+      ),
+      BillingTariffModel(
+        id: 'tariff_2026_08',
+        billingMonth: '2026-08',
+        usdPerKwh: 0.15,
+        pkrPerKwh: 45.0,
+        peakUsdPerKwh: 0.46,
+        offPeakUsdPerKwh: 0.08,
+        feedInCreditUsdPerKwh: 0.06,
+        billedKwh: 790.0,
+        solarOffsetKwh: 1190.0,
+        totalBillUsd: 138.40,
+        totalBillPkr: 41520.0,
+        updatedAt: now,
+      ),
+      BillingTariffModel(
+        id: 'tariff_2026_09',
+        billingMonth: '2026-09',
+        usdPerKwh: 0.16,
+        pkrPerKwh: 48.0,
+        peakUsdPerKwh: 0.46,
+        offPeakUsdPerKwh: 0.08,
+        feedInCreditUsdPerKwh: 0.06,
+        billedKwh: 710.0,
+        solarOffsetKwh: 1110.0,
+        totalBillUsd: 128.50,
+        totalBillPkr: 38550.0,
+        updatedAt: now,
+      ),
+      BillingTariffModel(
+        id: 'tariff_2026_10',
+        billingMonth: '2026-10',
+        usdPerKwh: 0.16,
+        pkrPerKwh: 48.0,
+        peakUsdPerKwh: 0.48,
+        offPeakUsdPerKwh: 0.08,
+        feedInCreditUsdPerKwh: 0.06,
+        billedKwh: 665.0,
+        solarOffsetKwh: 1020.0,
+        totalBillUsd: 121.20,
+        totalBillPkr: 36360.0,
+        updatedAt: now,
+      ),
+      BillingTariffModel(
+        id: 'tariff_2026_11',
+        billingMonth: '2026-11',
+        usdPerKwh: 0.16,
+        pkrPerKwh: 48.0,
+        peakUsdPerKwh: 0.48,
+        offPeakUsdPerKwh: 0.08,
+        feedInCreditUsdPerKwh: 0.06,
+        billedKwh: 740.0,
+        solarOffsetKwh: 940.0,
+        totalBillUsd: 134.90,
+        totalBillPkr: 40470.0,
+        updatedAt: now,
+      ),
+      BillingTariffModel(
+        id: 'tariff_2026_12',
+        billingMonth: '2026-12',
+        usdPerKwh: 0.16,
+        pkrPerKwh: 48.0,
+        peakUsdPerKwh: 0.48,
+        offPeakUsdPerKwh: 0.08,
+        feedInCreditUsdPerKwh: 0.06,
+        billedKwh: 865.0,
+        solarOffsetKwh: 1120.0,
+        totalBillUsd: 159.40,
+        totalBillPkr: 47820.0,
+        updatedAt: now,
+      ),
+    ];
+  }
 
-    return const [
+  Future<List<BillingTariffModel>> getHistoricalTariffs() async {
+    final dbProvider = appDatabase;
+    if (dbProvider == null) return defaultHistoricalTariffs();
+
+    try {
+      final db = await dbProvider.database;
+      final maps = await db.query(
+        'billing_tariffs',
+        orderBy: 'billing_month ASC',
+      );
+      if (maps.isEmpty) return defaultHistoricalTariffs();
+      return maps.map((m) => BillingTariffModel.fromMap(m)).toList();
+    } catch (_) {
+      return defaultHistoricalTariffs();
+    }
+  }
+
+  Future<void> upsertTariff(BillingTariffModel tariff) async {
+    final dbProvider = appDatabase;
+    if (dbProvider == null) return;
+
+    final db = await dbProvider.database;
+    await db.insert(
+      'billing_tariffs',
+      tariff.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  List<PowerConsumerItem> getTopConsumers({
+    double usdPerKwh = 0.16,
+    double pkrPerKwh = 48.0,
+  }) {
+    return [
       PowerConsumerItem(
         name: 'Living Climate Controller (HVAC)',
         room: 'Living Room',

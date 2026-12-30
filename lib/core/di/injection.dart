@@ -50,7 +50,10 @@ void setupDependencyInjection() {
   }
   if (!getIt.isRegistered<EnergyRepository>()) {
     getIt.registerLazySingleton<EnergyRepository>(
-      () => EnergyRepository(matterBridge: getIt<MatterNativeBridge>()),
+      () => EnergyRepository(
+        matterBridge: getIt<MatterNativeBridge>(),
+        appDatabase: getIt<AppDatabase>(),
+      ),
     );
   }
   if (!getIt.isRegistered<EmergencyRepository>()) {

@@ -5,8 +5,9 @@ import '../../../data/repositories/energy_repository.dart';
 
 class EnergyChart extends StatelessWidget {
   final List<EnergyHourlyDataPoint> profile;
+  final List<double>? regressionLine;
 
-  const EnergyChart({super.key, required this.profile});
+  const EnergyChart({super.key, required this.profile, this.regressionLine});
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +19,13 @@ class EnergyChart extends StatelessWidget {
     final loadSpots = profile
         .map((p) => FlSpot(p.hour.toDouble(), p.loadKwh))
         .toList();
+    final trendSpots =
+        regressionLine != null && regressionLine!.length == profile.length
+        ? [
+            for (int i = 0; i < profile.length; i++)
+              FlSpot(profile[i].hour.toDouble(), regressionLine![i]),
+          ]
+        : <FlSpot>[];
 
     return Container(
       width: double.infinity,
@@ -30,27 +38,29 @@ class EnergyChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
-              Expanded(
-                child: Text(
-                  '24-Hour Diurnal Energy Profile',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: colorScheme.onSurface,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+              Text(
+                '24-Hour Diurnal Energy Profile',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: colorScheme.onSurface,
                 ),
+                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(width: 8),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
                 children: [
                   _LegendDot(color: colorScheme.secondary, label: 'Solar kW'),
-                  const SizedBox(width: 8),
                   _LegendDot(color: colorScheme.primary, label: 'Load kW'),
+                  if (trendSpots.isNotEmpty)
+                    _LegendDot(color: colorScheme.tertiary, label: 'Trend'),
                 ],
               ),
             ],
@@ -154,6 +164,15 @@ class EnergyChart extends StatelessWidget {
                       color: colorScheme.primary.withValues(alpha: 0.12),
                     ),
                   ),
+                  if (trendSpots.isNotEmpty)
+                    LineChartBarData(
+                      spots: trendSpots,
+                      isCurved: false,
+                      color: colorScheme.tertiary,
+                      barWidth: 1.8,
+                      dashArray: [5, 4],
+                      dotData: const FlDotData(show: false),
+                    ),
                 ],
               ),
             ),

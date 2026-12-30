@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/theme_provider.dart';
 import '../../core/utils/app_feedback.dart';
+import '../energy/widgets/configure_tariff_sheet.dart';
 import '../providers/energy_provider.dart';
 import 'widgets/recruiter_debug_drawer.dart';
 
@@ -13,6 +14,8 @@ class SettingsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
     final currency = ref.watch(energyCurrencyProvider);
+    final tariffs = ref.watch(historicalTariffsProvider);
+    final activeTariff = tariffs.isNotEmpty ? tariffs.last : null;
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -93,12 +96,15 @@ class SettingsView extends ConsumerWidget {
                     ),
                   ),
                   subtitle: Text(
-                    'Current: $currency (\$0.16/kWh / PKR 48/kWh)',
+                    'Current: $currency (\$${(activeTariff?.usdPerKwh ?? 0.16).toStringAsFixed(2)}/kWh / PKR ${(activeTariff?.pkrPerKwh ?? 48.0).toStringAsFixed(0)}/kWh)',
                     style: TextStyle(
                       fontSize: 11,
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
+                  onTap: activeTariff == null
+                      ? null
+                      : () => ConfigureTariffSheet.show(context, activeTariff),
                   trailing: SegmentedButton<String>(
                     segments: const [
                       ButtonSegment(value: 'USD', label: Text('USD')),
@@ -172,7 +178,7 @@ class SettingsView extends ConsumerWidget {
                         ),
                       ),
                       subtitle: Text(
-                        'nexushome.db • Schema Version 2',
+                        'nexushome.db • Schema Version 3',
                         style: TextStyle(
                           fontSize: 11,
                           color: colorScheme.onSurfaceVariant,
@@ -210,7 +216,7 @@ class SettingsView extends ConsumerWidget {
                     child: Column(
                       children: [
                         Text(
-                          'NexusHome v1.0.2+3 (Architecture Build)',
+                          'NexusHome v1.0.3+4 (Architecture Build)',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,

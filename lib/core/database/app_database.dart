@@ -39,7 +39,7 @@ class AppDatabase {
 
     return await openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -52,7 +52,7 @@ class AppDatabase {
     _db = await databaseFactory.openDatabase(
       inMemoryDatabasePath,
       options: OpenDatabaseOptions(
-        version: 2,
+        version: 3,
         onCreate: _onCreate,
         onUpgrade: _onUpgrade,
       ),
@@ -65,6 +65,29 @@ class AppDatabase {
       await _seedAudioDevices(db);
       await _seedMediaPlayers(db);
     }
+    if (oldVersion < 3) {
+      await _createBillingTariffsTable(db);
+      await _seedBillingTariffs(db);
+    }
+  }
+
+  Future<void> _createBillingTariffsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS billing_tariffs (
+        id TEXT PRIMARY KEY,
+        billing_month TEXT NOT NULL UNIQUE,
+        usd_per_kwh REAL NOT NULL,
+        pkr_per_kwh REAL NOT NULL,
+        peak_usd_per_kwh REAL NOT NULL,
+        off_peak_usd_per_kwh REAL NOT NULL,
+        feed_in_credit_usd_per_kwh REAL NOT NULL,
+        billed_kwh REAL NOT NULL,
+        solar_offset_kwh REAL NOT NULL,
+        total_bill_usd REAL NOT NULL,
+        total_bill_pkr REAL NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
   }
 
   Future<void> _createMediaPlayersTable(Database db) async {
@@ -191,7 +214,11 @@ class AppDatabase {
     // 7. Multi-Zone Audio Players Table
     await _createMediaPlayersTable(db);
 
+    // 8. Historical Billing Tariffs Table
+    await _createBillingTariffsTable(db);
+
     await _seedInitialData(db);
+    await _seedBillingTariffs(db);
   }
 
   Future<void> _seedInitialData(Database db) async {
@@ -819,6 +846,104 @@ class AppDatabase {
       await db.insert(
         'media_players',
         player,
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+  }
+
+  Future<void> _seedBillingTariffs(Database db) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final tariffs = [
+      {
+        'id': 'tariff_2026_07',
+        'billing_month': '2026-07',
+        'usd_per_kwh': 0.15,
+        'pkr_per_kwh': 45.0,
+        'peak_usd_per_kwh': 0.44,
+        'off_peak_usd_per_kwh': 0.08,
+        'feed_in_credit_usd_per_kwh': 0.06,
+        'billed_kwh': 820.0,
+        'solar_offset_kwh': 1240.0,
+        'total_bill_usd': 142.80,
+        'total_bill_pkr': 42840.0,
+        'updated_at': now,
+      },
+      {
+        'id': 'tariff_2026_08',
+        'billing_month': '2026-08',
+        'usd_per_kwh': 0.15,
+        'pkr_per_kwh': 45.0,
+        'peak_usd_per_kwh': 0.46,
+        'off_peak_usd_per_kwh': 0.08,
+        'feed_in_credit_usd_per_kwh': 0.06,
+        'billed_kwh': 790.0,
+        'solar_offset_kwh': 1190.0,
+        'total_bill_usd': 138.40,
+        'total_bill_pkr': 41520.0,
+        'updated_at': now,
+      },
+      {
+        'id': 'tariff_2026_09',
+        'billing_month': '2026-09',
+        'usd_per_kwh': 0.16,
+        'pkr_per_kwh': 48.0,
+        'peak_usd_per_kwh': 0.46,
+        'off_peak_usd_per_kwh': 0.08,
+        'feed_in_credit_usd_per_kwh': 0.06,
+        'billed_kwh': 710.0,
+        'solar_offset_kwh': 1110.0,
+        'total_bill_usd': 128.50,
+        'total_bill_pkr': 38550.0,
+        'updated_at': now,
+      },
+      {
+        'id': 'tariff_2026_10',
+        'billing_month': '2026-10',
+        'usd_per_kwh': 0.16,
+        'pkr_per_kwh': 48.0,
+        'peak_usd_per_kwh': 0.48,
+        'off_peak_usd_per_kwh': 0.08,
+        'feed_in_credit_usd_per_kwh': 0.06,
+        'billed_kwh': 665.0,
+        'solar_offset_kwh': 1020.0,
+        'total_bill_usd': 121.20,
+        'total_bill_pkr': 36360.0,
+        'updated_at': now,
+      },
+      {
+        'id': 'tariff_2026_11',
+        'billing_month': '2026-11',
+        'usd_per_kwh': 0.16,
+        'pkr_per_kwh': 48.0,
+        'peak_usd_per_kwh': 0.48,
+        'off_peak_usd_per_kwh': 0.08,
+        'feed_in_credit_usd_per_kwh': 0.06,
+        'billed_kwh': 740.0,
+        'solar_offset_kwh': 940.0,
+        'total_bill_usd': 134.90,
+        'total_bill_pkr': 40470.0,
+        'updated_at': now,
+      },
+      {
+        'id': 'tariff_2026_12',
+        'billing_month': '2026-12',
+        'usd_per_kwh': 0.16,
+        'pkr_per_kwh': 48.0,
+        'peak_usd_per_kwh': 0.48,
+        'off_peak_usd_per_kwh': 0.08,
+        'feed_in_credit_usd_per_kwh': 0.06,
+        'billed_kwh': 865.0,
+        'solar_offset_kwh': 1120.0,
+        'total_bill_usd': 159.40,
+        'total_bill_pkr': 47820.0,
+        'updated_at': now,
+      },
+    ];
+
+    for (final tariff in tariffs) {
+      await db.insert(
+        'billing_tariffs',
+        tariff,
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
     }

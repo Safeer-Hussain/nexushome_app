@@ -22,6 +22,11 @@ class PromptShortcuts extends StatelessWidget {
       'icon': Icons.energy_savings_leaf_outlined,
     },
     {
+      'label': 'Forecast Bill & CO2 Offset',
+      'prompt': 'Predict monthly utility bill and carbon offset',
+      'icon': Icons.eco_outlined,
+    },
+    {
       'label': 'Inspect Mesh Signal Health',
       'prompt': 'Inspect Thread Mesh Signal Health',
       'icon': Icons.hub_outlined,

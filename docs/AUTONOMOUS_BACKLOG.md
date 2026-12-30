@@ -36,10 +36,11 @@ This document defines the 25 daily engineering sprints for NexusHome. Each sprin
 
 ---
 
-### [ ] Sprint 05: Monthly Utility Bill Predictor & Carbon Offset Calculator
+### [x] Sprint 05: Monthly Utility Bill Predictor & Carbon Offset Calculator
 - **User Story**: As an eco-conscious resident, I want an accurate projection of monthly electric billing and net kg CO2 offset achieved by rooftop solar.
 - **Technical Scope**: Integrate mathematical regression based on 24-hour telemetry history, historical billing tariffs, and EPA carbon factor (0.85 lbs CO2 / kWh).
 - **Acceptance Criteria**: Displays real-time estimated monthly cost in USD/PKR alongside cumulative kg CO2 saved this billing cycle.
+- **Status**: COMPLETED (2026-12-30, Automated Gatekeeper Verified, 61 Tests Passing, SQLite v3 Billing Tariffs, OLS Regression Predictor & EPA 0.85 lbs CO2/kWh Offset Active)
 
 ---
 

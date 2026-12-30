@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/device_entity.dart';
+import '../../domain/entities/utility_bill_projection.dart';
 import 'device_provider.dart';
+import 'energy_provider.dart';
 import 'mesh_provider.dart';
 import 'automation_provider.dart';
 
@@ -192,6 +194,26 @@ class AiCopilotNotifier extends StateNotifier<AiCopilotState> {
       return 'Circadian Adaptive Engine Audit: Monitoring ${activeLights.length} luminaires across your residence, with $circadianCount synchronized to natural astronomical solar curves. '
           'Target color temperatures dynamically shift from crisp 5500K daylight at solar noon to warm 2700K amber after sunset to promote restorative melatonin synthesis. '
           'Dispatched via Thread 1.3 mesh broadcast with zero cloud dependencies every 15 minutes.';
+    } else if (lower.contains('bill') ||
+        lower.contains('carbon') ||
+        lower.contains('co2') ||
+        lower.contains('offset') ||
+        lower.contains('forecast') ||
+        lower.contains('epa')) {
+      UtilityBillProjection? projection;
+      try {
+        projection = _ref.read(utilityBillProjectionProvider);
+      } catch (_) {}
+      if (projection != null) {
+        return 'Monthly Utility Bill & Carbon Offset Forecast: Based on 24-hour OLS load regression '
+            '(slope=${projection.loadRegression.slope.toStringAsFixed(3)} kWh/hr, R2=${projection.loadRegression.rSquared.toStringAsFixed(2)}) '
+            'and historical billing tariffs, projected net monthly cost is '
+            '\$${projection.estimatedMonthlyCostUsd.toStringAsFixed(2)} (PKR ${projection.estimatedMonthlyCostPkr.round()}). '
+            'Rooftop solar has offset ${projection.cumulativeKgCo2Saved.toStringAsFixed(1)} kg CO2 '
+            '(${projection.cumulativeLbsCo2Saved.toStringAsFixed(0)} lbs) this billing cycle using EPA baseline 0.85 lbs CO2/kWh.';
+      }
+      return 'Monthly Utility Bill & Carbon Offset Forecast: EPA baseline carbon factor is 0.85 lbs CO2/kWh '
+          '(0.386 kg CO2/kWh). Open the Energy tab to inspect the live USD/PKR monthly regression forecast and cumulative cycle CO2 savings.';
     } else if (lower.contains('audio') ||
         lower.contains('speaker') ||
         lower.contains('multi-zone') ||

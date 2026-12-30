@@ -6,6 +6,7 @@ import 'package:nexus_home_app/core/theme/app_theme.dart';
 import 'package:nexus_home_app/data/repositories/automation_repository.dart';
 import 'package:nexus_home_app/data/repositories/device_repository.dart';
 import 'package:nexus_home_app/data/repositories/emergency_repository.dart';
+import 'package:nexus_home_app/data/repositories/energy_repository.dart';
 import 'package:nexus_home_app/data/repositories/media_player_repository.dart';
 import 'package:nexus_home_app/data/repositories/mesh_repository.dart';
 import 'package:nexus_home_app/presentation/adaptive_scaffold.dart';
@@ -19,6 +20,7 @@ void main() {
     getIt.registerSingleton<MeshRepository>(FakeMeshRepository());
     getIt.registerSingleton<AutomationRepository>(FakeAutomationRepository());
     getIt.registerSingleton<EmergencyRepository>(FakeEmergencyRepository());
+    getIt.registerSingleton<EnergyRepository>(FakeEnergyRepository());
     getIt.registerSingleton<MediaPlayerRepository>(FakeMediaPlayerRepository());
     setupDependencyInjection();
   });
